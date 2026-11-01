@@ -35,9 +35,32 @@ class PdftotextPageAnalyzer implements PageAnalyzer
             return null;
         }
 
-        $datei = tempnam(sys_get_temp_dir(), 'db-carry-').'.pdf';
+        // Die von `tempnam()` angelegte Datei SELBST benutzen — ohne eine
+        // Endung anzuhängen.
+        //
+        // `tempnam()` gibt keinen Namen zurück, es legt die Datei an; das ist
+        // der Sinn der Funktion (der Name ist damit atomar reserviert). Wer
+        // danach `.pdf` anhängt, schreibt in eine ZWEITE Datei und räumt am
+        // Ende auch nur diese weg. Die reservierte bleibt liegen, null Byte,
+        // bei jedem Aufruf einer. Auf dem Produktionshost waren das am
+        // 01.11.2026 rund 94.000 Stück und damit die Inodes von `/tmp` zu
+        // 100 % belegt — bei 32 GB freiem Platz. Jeder Schreibzugriff nach
+        // `/tmp` scheiterte, und `df -h` sah dabei unauffällig aus.
+        //
+        // Die Endung braucht niemand: `pdftotext` erkennt die Datei an ihrem
+        // Inhalt, nicht am Namen.
+        $datei = tempnam(sys_get_temp_dir(), 'db-carry-');
 
-        if ($datei === false || file_put_contents($datei, $pdf) === false) {
+        if ($datei === false) {
+            return null;
+        }
+
+        if (file_put_contents($datei, $pdf) === false) {
+            // Auch der gescheiterte Schreibversuch hinterlässt die von
+            // `tempnam()` angelegte Datei. Ein früher `return` ohne dieses
+            // `unlink` wäre derselbe Fehler an einer zweiten Stelle.
+            @unlink($datei);
+
             return null;
         }
 
