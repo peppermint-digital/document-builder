@@ -4,6 +4,7 @@ namespace Peppermint\DocumentBuilder\Services;
 
 use Peppermint\DocumentBuilder\Data\LineItem;
 use Peppermint\DocumentBuilder\DocumentBuilder;
+use Peppermint\DocumentBuilder\Support\Labels;
 
 /**
  * Lays out the line-item table.
@@ -54,6 +55,23 @@ class LineItemsRenderer
     ];
 
     /**
+     * {@see self::DEFAULT_COLUMNS} with the headings in the requested locale.
+     *
+     * The constant stays German so code that reads it keeps working; this is
+     * what the table actually prints when no `columns` are passed.
+     *
+     * @param  array<string, mixed>  $options  Only `locale` is read.
+     * @return list<array{key: string, label: string, width: string, align?: string, format?: string}>
+     */
+    public static function defaultColumns(array $options = []): array
+    {
+        return array_map(
+            fn (array $column): array => array_replace($column, ['label' => Labels::get('column.'.$column['key'], $options)]),
+            self::DEFAULT_COLUMNS,
+        );
+    }
+
+    /**
      * Renders the table, optionally absorbing the summary as trailing rows.
      *
      * Absorbing is not cosmetic. As a separate block the summary carries
@@ -64,12 +82,12 @@ class LineItemsRenderer
      * with the rows before it and the case disappears.
      *
      * @param  list<LineItem>  $items
-     * @param  array{columns?: list<array{key: string, label: string, width: string, align?: string, format?: string}>, currency?: string, decimal_separator?: string, thousands_separator?: string, empty_text?: string}  $options
+     * @param  array{columns?: list<array{key: string, label: string, width: string, align?: string, format?: string}>, locale?: string, currency?: string, decimal_separator?: string, thousands_separator?: string, empty_text?: string}  $options
      * @param  list<array{label: string, amount: string, class: string}>  $totalRows
      */
     public function render(array $items, array $options = [], array $totalRows = []): string
     {
-        $columns = $options['columns'] ?? self::DEFAULT_COLUMNS;
+        $columns = $options['columns'] ?? self::defaultColumns($options);
 
         $colgroup = '';
         $head = '';
@@ -113,9 +131,9 @@ class LineItemsRenderer
                 continue;
             }
 
-            $rows[] = [$this->carryRow('Übertrag', $laufend, $columns, $options, 'db-carry-end')];
+            $rows[] = [$this->carryRow(Labels::get('carried_forward', $options), $laufend, $columns, $options, 'db-carry-end')];
             $rows[] = ['<tr class="db-page-break-row"><td colspan="'.count($columns).'"></td></tr>'];
-            $rows[] = [$this->carryRow('Übertrag', $laufend, $columns, $options, 'db-carry-start')];
+            $rows[] = [$this->carryRow(Labels::get('brought_forward', $options), $laufend, $columns, $options, 'db-carry-start')];
         }
 
         // Die letzte Positionszeile wandert in die Schlussgruppe, damit sie den

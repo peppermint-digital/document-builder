@@ -7,6 +7,7 @@ use Peppermint\DocumentBuilder\Contracts\DocumentPayload;
 use Peppermint\DocumentBuilder\Contracts\DocumentPreset;
 use Peppermint\DocumentBuilder\Data\DocumentData;
 use Peppermint\DocumentBuilder\Data\PageSetup;
+use Peppermint\DocumentBuilder\Support\Labels;
 
 /**
  * German business letter skeleton, DIN 5008 form B.
@@ -479,7 +480,8 @@ class Din5008Preset implements DocumentPreset
             ));
         }
 
-        $lang = $this->escape((string) ($options['lang'] ?? 'de'));
+        // Ohne eigene Angabe die Sprache, in der das Paket beschriftet.
+        $lang = $this->escape((string) ($options['lang'] ?? Labels::locale($options)));
 
         $parts = [
             $this->marks($options),
@@ -777,7 +779,7 @@ class Din5008Preset implements DocumentPreset
             return '';
         }
 
-        $format = addslashes((string) ($options['page_number_format'] ?? 'Seite {page} von {total}'));
+        $format = addslashes((string) ($options['page_number_format'] ?? Labels::get('page_number_format', $options)));
         $fromBottom = (float) ($options['page_number_bottom'] ?? 10);
 
         $y = ($page->paperHeight() - $fromBottom) * 2.83465;

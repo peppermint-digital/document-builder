@@ -3,6 +3,7 @@
 namespace Peppermint\DocumentBuilder\Services;
 
 use Peppermint\DocumentBuilder\Data\Totals;
+use Peppermint\DocumentBuilder\Support\Labels;
 
 /**
  * Lays out the summary block below the line items.
@@ -18,13 +19,13 @@ class TotalsRenderer
      * Exposed separately so the line-item table can absorb them as trailing
      * rows — see {@see LineItemsRenderer::render()} for why that matters.
      *
-     * @param  array{net_label?: string, gross_label?: string, currency?: string, decimal_separator?: string, thousands_separator?: string}  $options
+     * @param  array{locale?: string, net_label?: string, gross_label?: string, currency?: string, decimal_separator?: string, thousands_separator?: string}  $options
      * @return list<array{label: string, amount: string, class: string}>
      */
     public function rows(Totals $totals, array $options = []): array
     {
         $rows = [[
-            'label' => (string) ($options['net_label'] ?? 'Zwischensumme'),
+            'label' => (string) ($options['net_label'] ?? Labels::get('net', $options)),
             'amount' => $this->money($totals->net, $totals, $options),
             'class' => '',
         ]];
@@ -46,7 +47,7 @@ class TotalsRenderer
         }
 
         $rows[] = [
-            'label' => (string) ($options['gross_label'] ?? 'Gesamtbetrag'),
+            'label' => (string) ($options['gross_label'] ?? Labels::get('gross', $options)),
             'amount' => $this->money($totals->gross, $totals, $options),
             'class' => 'db-total-gross',
         ];
@@ -58,7 +59,7 @@ class TotalsRenderer
      * The standalone summary table, for templates that place the block away
      * from the line items.
      *
-     * @param  array{net_label?: string, gross_label?: string, currency?: string, decimal_separator?: string, thousands_separator?: string}  $options
+     * @param  array{locale?: string, net_label?: string, gross_label?: string, currency?: string, decimal_separator?: string, thousands_separator?: string}  $options
      */
     public function render(Totals $totals, array $options = []): string
     {
