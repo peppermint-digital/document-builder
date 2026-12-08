@@ -1,29 +1,12 @@
 import type { Component, Editor } from 'grapesjs';
 
-import type { PresetName, ZoneName } from './types';
+import { texte } from './texte';
+import type { Locale, PresetName, ZoneName } from './types';
 
 export const ZONE_TYPE = 'db-zone';
 
 /** Reihenfolge im Canvas — sie bestimmt auch die Reihenfolge im Ebenenbaum. */
 export const ZONES: ZoneName[] = ['header', 'body', 'footer'];
-
-/**
- * Wie die drei Bereiche heissen. Der Aufbau ist derselbe, die Begriffe sind es
- * nicht: „Briefkopf" auf einem Namensschild waere schlicht falsch, und ein
- * Name im Ebenenbaum, der nicht zur Sache passt, kostet jede Suche danach.
- */
-const LABELS: Record<PresetName, Record<ZoneName, string>> = {
-    din5008: {
-        header: 'Briefkopf',
-        body: 'Inhalt',
-        footer: 'Fußzeile',
-    },
-    card: {
-        header: 'Kartenkopf',
-        body: 'Karteninhalt',
-        footer: 'Kartenfuß',
-    },
-};
 
 /**
  * Die drei Bereiche des Blattes als feste, nicht löschbare Behälter.
@@ -60,13 +43,17 @@ export function registerZones(editor: Editor): void {
  * Baut die drei Zonen mit dem übergebenen Inhalt auf.
  *
  * @param contents HTML je Zone; fehlende Zonen bleiben leer.
- * @param preset Bestimmt die Beschriftung im Ebenenbaum.
+ * @param preset Bestimmt die Beschriftung im Ebenenbaum. Der Aufbau ist
+ *               derselbe, die Begriffe sind es nicht: „Briefkopf" auf einem
+ *               Namensschild waere schlicht falsch.
+ * @param locale Sprache dieser Beschriftung.
  */
 export function buildZones(
     contents: Partial<Record<ZoneName, string>>,
     preset: PresetName = 'din5008',
+    locale: Locale = 'de',
 ): string {
-    const labels = LABELS[preset] ?? LABELS.din5008;
+    const labels = zonenNamen(preset, locale);
 
     return ZONES.map((zone) => {
         const inner = contents[zone] ?? '';
@@ -77,6 +64,32 @@ export function buildZones(
             '</div>'
         );
     }).join('');
+}
+
+function zonenNamen(preset: PresetName, locale: Locale): Record<ZoneName, string> {
+    const zonen = texte(locale).zonen;
+
+    return zonen[preset] ?? zonen.din5008;
+}
+
+/**
+ * Benennt die Zonen eines geladenen Projekts in der Sprache des Editors.
+ *
+ * Der Name steht in den gespeicherten Projektdaten — eine Vorlage, die im
+ * deutschen Editor gespeichert wurde, hiesse im englischen sonst weiter
+ * „Briefkopf". Gesetzt wird nur, was abweicht: Bei gleicher Sprache bleibt
+ * das Laden, was es war.
+ */
+export function zonenBenennen(editor: Editor, preset: PresetName = 'din5008', locale: Locale = 'de'): void {
+    const labels = zonenNamen(preset, locale);
+
+    for (const zone of ZONES) {
+        const container = findZone(editor, zone);
+
+        if (container && container.getName() !== labels[zone]) {
+            container.set('name', labels[zone]);
+        }
+    }
 }
 
 /** Der Behälter einer Zone, oder `undefined` wenn er noch nicht steht. */

@@ -1,5 +1,9 @@
 import type { Editor } from 'grapesjs';
 
+import { texte } from './texte';
+import type { Texte } from './texte';
+import type { Locale } from './types';
+
 /**
  * Die Bausteine der Karte, die Bedeutung tragen statt Markup.
  *
@@ -80,16 +84,12 @@ export function codeRemovability(anzahl: number): boolean {
     return anzahl > 1;
 }
 
-/** Beispielzeilen, damit der Block kein leerer Rahmen ist. */
-const BEISPIEL_ZEILEN: Array<[string, string]> = [
-    ['KI im Mittelstand', '10:30 Uhr'],
-    ['Datenschutz in der Praxis', '14:00 Uhr'],
-];
+export function registerCardComponents(editor: Editor, locale: Locale = 'de'): void {
+    const t = texte(locale);
 
-export function registerCardComponents(editor: Editor): void {
-    registerRows(editor);
-    registerCode(editor);
-    registerImage(editor);
+    registerRows(editor, t);
+    registerCode(editor, t);
+    registerImage(editor, t);
 }
 
 /**
@@ -100,14 +100,14 @@ export function registerCardComponents(editor: Editor): void {
  * ja vorhanden, eine blosse Bedingung auf „gibt es Zeilen?" haette also mit Ja
  * geantwortet. Genau daran ist Bug #630 entstanden.
  */
-function registerRows(editor: Editor): void {
+function registerRows(editor: Editor, t: Texte): void {
     editor.Components.addType(CARD_ROWS_TYPE, {
         isComponent: (el: HTMLElement) =>
             el?.getAttribute?.('data-db-block') === 'card-rows' ? { type: CARD_ROWS_TYPE } : undefined,
         model: {
             defaults: {
                 tagName: 'div',
-                name: 'Zeilengruppe',
+                name: t.komponenten.zeilengruppe,
                 attributes: { 'data-db-block': 'card-rows', class: 'db-card-rows' },
                 droppable: false,
                 editable: false,
@@ -115,8 +115,8 @@ function registerRows(editor: Editor): void {
                     {
                         type: 'text',
                         name: 'gruppe',
-                        label: 'Gruppe',
-                        placeholder: 'z. B. workshops — leer: alle Zeilen',
+                        label: t.komponenten.gruppe,
+                        placeholder: t.komponenten.gruppePlatzhalter,
                     },
                 ],
             },
@@ -143,12 +143,13 @@ function registerRows(editor: Editor): void {
                           {
                               tagName: 'div',
                               attributes: { class: 'db-card-rows-title' },
-                              components: [text(`Überschrift der Gruppe „${gruppe}"`)],
+                              components: [text(t.komponenten.gruppenUeberschrift(gruppe))],
                               ...INERT,
                           },
                       ];
 
-                const zeilen = BEISPIEL_ZEILEN.map(([label, wert]) => ({
+                // Beispielzeilen, damit der Block kein leerer Rahmen ist.
+                const zeilen = t.beispiel.programm.map(([label, wert]) => ({
                     tagName: 'div',
                     attributes: { class: 'db-card-row', 'data-db-sample': '1' },
                     components: [
@@ -186,14 +187,14 @@ function registerRows(editor: Editor): void {
  * der Zusatzcodes; so bekommt jeder Workshop seinen eigenen QR, ohne dass es
  * je gebuchter Anzahl eine eigene Vorlage braucht.
  */
-function registerCode(editor: Editor): void {
+function registerCode(editor: Editor, t: Texte): void {
     editor.Components.addType(CARD_CODE_TYPE, {
         isComponent: (el: HTMLElement) =>
             el?.getAttribute?.('data-db-block') === 'card-code' ? { type: CARD_CODE_TYPE } : undefined,
         model: {
             defaults: {
                 tagName: 'div',
-                name: 'Code',
+                name: t.komponenten.code,
                 attributes: { 'data-db-block': 'card-code', class: 'db-card-code' },
                 droppable: false,
                 editable: false,
@@ -201,8 +202,8 @@ function registerCode(editor: Editor): void {
                     {
                         type: 'text',
                         name: 'schluessel',
-                        label: 'Schlüssel',
-                        placeholder: 'leer: Hauptcode der Karte',
+                        label: t.komponenten.schluessel,
+                        placeholder: t.komponenten.codePlatzhalter,
                     },
                 ],
             },
@@ -224,7 +225,11 @@ function registerCode(editor: Editor): void {
                         tagName: 'div',
                         attributes: { class: 'db-card-code-box', 'data-db-sample': '1' },
                         components: [
-                            text(schluessel === null ? 'Code der Karte' : `Code „${schluessel}"`),
+                            text(
+                                schluessel === null
+                                    ? t.komponenten.codeDerKarte
+                                    : t.komponenten.codeMitSchluessel(schluessel),
+                            ),
                         ],
                         ...INERT,
                     },
@@ -239,19 +244,24 @@ function registerCode(editor: Editor): void {
 }
 
 /** Ein benanntes Bild — `{{ image.logo }}`. Fehlt die Quelle, druckt es nichts. */
-function registerImage(editor: Editor): void {
+function registerImage(editor: Editor, t: Texte): void {
     editor.Components.addType(CARD_IMAGE_TYPE, {
         isComponent: (el: HTMLElement) =>
             el?.getAttribute?.('data-db-block') === 'card-image' ? { type: CARD_IMAGE_TYPE } : undefined,
         model: {
             defaults: {
                 tagName: 'div',
-                name: 'Bild',
+                name: t.komponenten.bild,
                 attributes: { 'data-db-block': 'card-image', class: 'db-card-image-slot' },
                 droppable: false,
                 editable: false,
                 traits: [
-                    { type: 'text', name: 'schluessel', label: 'Schlüssel', placeholder: 'z. B. logo' },
+                    {
+                        type: 'text',
+                        name: 'schluessel',
+                        label: t.komponenten.schluessel,
+                        placeholder: t.komponenten.bildPlatzhalter,
+                    },
                 ],
             },
 
@@ -273,7 +283,7 @@ function registerImage(editor: Editor): void {
                     {
                         tagName: 'div',
                         attributes: { class: 'db-card-image-box', 'data-db-sample': '1' },
-                        components: [text(`Bild „${this.schluessel()}"`)],
+                        components: [text(t.komponenten.bildMitSchluessel(this.schluessel()))],
                         ...INERT,
                     },
                 ]);

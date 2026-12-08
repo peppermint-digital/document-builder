@@ -94,6 +94,13 @@ the item table:
 value and is HTML-escaped. A table of unknown length is not a placeholder, which is why
 those two are handled separately.
 
+### Language
+
+The wording the package prints on its own — column headings, subtotal and total, the
+carry-over rows on multi-page documents, page numbers and `<html lang>` — is German unless
+you pass `'locale' => 'en'` in the options. Labels you pass yourself (`columns`,
+`net_label`, `gross_label`, `page_number_format`, `lang`) always win.
+
 ### Catching gaps before you print
 
 ```php
@@ -183,6 +190,11 @@ npm install @peppermint-digital/document-builder
 ```ts
 import { DEFAULT_COLUMNS, DIN_5008, type LineItemColumn } from '@peppermint-digital/document-builder/core';
 ```
+
+`locale` (`de` or `en`, default `de`) covers every fixed text of the editor: GrapesJS
+panels, the block sidebar, zone names, the empty-zone hints on the canvas, block settings,
+the sample content in previews and the starter text of a fresh template. `defaultColumns(locale)`
+returns `DEFAULT_COLUMNS` with headings in that language.
 
 ### Editing cards
 

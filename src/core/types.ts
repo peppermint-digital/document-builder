@@ -79,6 +79,9 @@ export interface CardSetup {
 /** Welches Geruest eine Vorlage bedient. Spiegelt `DocumentPreset::name()`. */
 export type PresetName = 'din5008' | 'card';
 
+/** Sprache der festen Editor-Texte. Ohne Angabe Deutsch. */
+export type Locale = 'de' | 'en';
+
 /** A placeholder the editor offers in its variable picker. */
 export interface PlaceholderDefinition {
     key: string;
@@ -131,7 +134,7 @@ export interface DocumentBuilderOptions {
     /** Columns offered in the line-item trait panel. */
     availableColumns?: LineItemColumn[];
     placeholders?: PlaceholderDefinition[] | Record<string, string>;
-    locale?: 'de' | 'en';
+    locale?: Locale;
     theme?: 'light' | 'dark';
     /** Rendered behind the free zone so the user sees a realistic page. */
     skeletonPreview?: SkeletonPreview;

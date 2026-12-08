@@ -31,6 +31,9 @@ writeFileSync(
         "export * from '../../../src/core/card-components';",
         "export * from '../../../src/core/blocks';",
         "export * from '../../../src/core/zones';",
+        "export * from '../../../src/core/components';",
+        "export * from '../../../src/core/i18n';",
+        "export * from '../../../src/core/texte';",
     ].join("\n"),
 );
 

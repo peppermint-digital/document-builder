@@ -3,10 +3,12 @@ import type { Component, Editor } from 'grapesjs';
 
 import { CARD_CODE_TYPE, codeRemovability } from './card-components';
 import { LINE_ITEMS_TYPE, TOTALS_TYPE } from './components';
-import { DEFAULT_COLUMNS, DIN_5008 } from './defaults';
+import { defaultColumns, DIN_5008 } from './defaults';
 import { locales } from './i18n';
 import { resolvePreset } from './presets';
 import type { EditorPreset } from './presets';
+import { texte } from './texte';
+import type { Texte } from './texte';
 import { BRAND_COLORS, FONT_STACKS } from './theme';
 import type {
     DocumentBuilderInstance,
@@ -17,7 +19,7 @@ import type {
     SkeletonPreview,
     ZoneName,
 } from './types';
-import { buildZones, registerZones, zoneHtml } from './zones';
+import { buildZones, registerZones, zoneHtml, zonenBenennen } from './zones';
 import { insertPlaceholder, normalizePlaceholders, registerPlaceholderRteAction } from './variables';
 
 export function createDocumentBuilder(options: DocumentBuilderOptions): DocumentBuilderInstance {
@@ -27,7 +29,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         page: pageOverrides = {},
         preset: presetName,
         card: cardOverrides,
-        availableColumns = DEFAULT_COLUMNS,
+        availableColumns,
         placeholders,
         locale = 'de',
         theme = 'light',
@@ -40,7 +42,8 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
     } = options;
 
     const page: PageSetup = { ...DIN_5008, ...pageOverrides };
-    const preset = resolvePreset(presetName, page, cardOverrides);
+    const preset = resolvePreset(presetName, page, cardOverrides, locale);
+    const meldungen = texte(locale).meldungen;
     const normalizedPlaceholders = normalizePlaceholders(placeholders);
 
     container.classList.add('pm-document-builder', `pm-document-builder--${theme}`);
@@ -77,7 +80,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
                           editor.AssetManager.add(urls);
                       } catch (error: unknown) {
                           editor.log(
-                              error instanceof Error ? error.message : 'Bild konnte nicht hochgeladen werden.',
+                              error instanceof Error ? error.message : meldungen.uploadFehlgeschlagen,
                               { level: 'error' },
                           );
                       }
@@ -103,10 +106,10 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
     }
 
     registerZones(editor);
-    preset.registerComponents(editor, availableColumns);
+    preset.registerComponents(editor, availableColumns ?? defaultColumns(locale));
     preset.registerBlocks(editor);
-    registerPlaceholderRteAction(editor, normalizedPlaceholders);
-    enforceSingleInstance(editor);
+    registerPlaceholderRteAction(editor, normalizedPlaceholders, locale);
+    enforceSingleInstance(editor, meldungen);
     enforceCardCode(editor, preset);
     redirectSelectionToOwner(editor);
 
@@ -150,6 +153,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         loadDesign(next: DocumentDesign | null): void {
             if (next?.project && Object.keys(next.project).length > 0) {
                 editor.loadProjectData(next.project);
+                zonenBenennen(editor, preset.name, locale);
             } else {
                 editor.Components.getWrapper()?.set('content', '');
                 editor.setComponents(
@@ -162,6 +166,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
                             footer: next?.footer ?? defaults.footer ?? '',
                         },
                         preset.name,
+                        locale,
                     ),
                 );
             }
@@ -211,7 +216,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
  * would print the same table twice, so the drop is undone rather than
  * explained after the fact.
  */
-function enforceSingleInstance(editor: Editor): void {
+function enforceSingleInstance(editor: Editor, meldungen: Texte['meldungen']): void {
     editor.on('component:add', (component: Component) => {
         const type = component.get('type');
 
@@ -226,9 +231,7 @@ function enforceSingleInstance(editor: Editor): void {
         if (existing && existing.length > 0) {
             component.remove();
             editor.log(
-                type === LINE_ITEMS_TYPE
-                    ? 'Eine Positionstabelle je Dokument.'
-                    : 'Einen Summenblock je Dokument.',
+                type === LINE_ITEMS_TYPE ? meldungen.einePositionstabelle : meldungen.einSummenblock,
                 { level: 'warning' },
             );
         }

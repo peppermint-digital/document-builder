@@ -1,11 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 import { createDocumentBuilder } from '../core/editor';
+import { texte } from '../core/texte';
 import type {
     CardSetup,
     DocumentBuilderInstance,
     DocumentDesign,
     LineItemColumn,
+    Locale,
     PageSetup,
     PlaceholderDefinition,
     PresetName,
@@ -43,7 +45,11 @@ export interface DocumentBuilderProps {
     onUploadImage?: (file: File) => Promise<string>;
     onReady?: (instance: DocumentBuilderInstance) => void;
     theme?: 'light' | 'dark';
-    locale?: 'de' | 'en';
+    /**
+     * Sprache der festen Editor-Texte: Panels, Bausteine, Zonen, Leinwand,
+     * Vorschauinhalte und Startinhalt einer frischen Vorlage. Vorgabe `de`.
+     */
+    locale?: Locale;
     height?: string | number;
     className?: string;
 }
@@ -114,7 +120,7 @@ export const DocumentBuilder = forwardRef<DocumentBuilderHandle, DocumentBuilder
 
                     return handler
                         ? handler(file)
-                        : Promise.reject(new Error('Kein Upload-Handler konfiguriert.'));
+                        : Promise.reject(new Error(texte(locale).meldungen.keinUploadHandler));
                 },
                 onChange: (design) => {
                     lastEmittedRef.current = design.body;
@@ -178,6 +184,7 @@ export type {
     DocumentBuilderInstance,
     DocumentDesign,
     LineItemColumn,
+    Locale,
     PageSetup,
     PlaceholderDefinition,
     PresetName,
@@ -189,6 +196,7 @@ export {
     cardBaseFontPt,
     cardInnerSize,
     DEFAULT_COLUMNS,
+    defaultColumns,
     DIN_5008,
 } from '../core/defaults';
 export { tokenFor } from '../core/variables';

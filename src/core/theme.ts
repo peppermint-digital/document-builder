@@ -8,7 +8,8 @@ import {
     paperSize,
     round,
 } from './defaults';
-import type { CardSetup, PageSetup, SkeletonPreview } from './types';
+import { texte } from './texte';
+import type { CardSetup, Locale, PageSetup, SkeletonPreview } from './types';
 
 /** Brand palette offered in the colour picker. */
 export const BRAND_COLORS = ['#1a1a1a', '#666666', '#0f766e', '#b91c1c', '#1d4ed8', '#ffffff'];
@@ -33,7 +34,8 @@ export const FONT_STACKS = [
  * preset owns — address field, fold marks, footer — are drawn as locked
  * decoration: visible for orientation, not selectable, not movable.
  */
-export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}): string {
+export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}, locale: Locale = 'de'): string {
+    const t = texte(locale).leinwand;
     const { width } = paperSize(page);
     const contentWidth = width - page.marginLeft - page.marginRight;
 
@@ -52,7 +54,7 @@ export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}): strin
 
     const addressLabel = preview.recipientLines?.length
         ? ''
-        : "content: 'Anschriftfeld — vom Dokument gefüllt';";
+        : `content: '${t.anschriftfeld}';`;
 
     return `
         html { background: #f1f5f9; }
@@ -103,7 +105,7 @@ export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}): strin
             padding: 2mm;
             font-size: 7pt;
             color: #94a3b8;
-            content: 'Informationsblock';
+            content: '${t.informationsblock}';
             pointer-events: none;
         }
 
@@ -157,8 +159,8 @@ export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}): strin
         }
 
         /* Leere Zonen sind sonst unsichtbar und niemand fände sie zum Befüllen. */
-        .db-zone-header:empty::after { content: 'Briefkopf — hier Bausteine ablegen'; }
-        .db-zone-footer:empty::after { content: 'Fußzeile — hier Bausteine ablegen'; }
+        .db-zone-header:empty::after { content: '${t.briefkopfLeer}'; }
+        .db-zone-footer:empty::after { content: '${t.fusszeileLeer}'; }
         .db-zone-header:empty::after,
         .db-zone-footer:empty::after {
             display: block;
@@ -211,8 +213,8 @@ export function canvasCss(page: PageSetup, preview: SkeletonPreview = {}): strin
  * The locked decoration itself. Added to the canvas once and excluded from the
  * export — the preset renders these for real at print time.
  */
-export function skeletonHtml(preview: SkeletonPreview = {}): string {
-    const subject = preview.subject ?? 'Betreff — vom Dokument gefüllt';
+export function skeletonHtml(preview: SkeletonPreview = {}, locale: Locale = 'de'): string {
+    const subject = preview.subject ?? texte(locale).leinwand.betreff;
 
     return [
         '<div class="db-canvas-mark db-canvas-fold-1" data-db-skeleton="1"></div>',
@@ -243,7 +245,8 @@ export function escapeHtml(value: string): string {
  * eigentliche Punkt: was hier aussieht wie im Editor, sieht auf dem Papier
  * genauso aus, weil beide Seiten dieselben Regeln auf dieselben Klassen legen.
  */
-export function cardCanvasCss(card: CardSetup, preview: SkeletonPreview = {}): string {
+export function cardCanvasCss(card: CardSetup, preview: SkeletonPreview = {}, locale: Locale = 'de'): string {
+    const t = texte(locale).leinwand;
     const innen = cardInnerSize(card);
     const polster = cardPaddingMm(card);
     const rahmen = round(card.borderMm, 2);
@@ -298,8 +301,8 @@ export function cardCanvasCss(card: CardSetup, preview: SkeletonPreview = {}): s
             color: #475569;
         }
 
-        .db-zone-header:empty::after { content: 'Kartenkopf — hier Bausteine ablegen'; }
-        .db-zone-footer:empty::after { content: 'Kartenfuß — hier Bausteine ablegen'; }
+        .db-zone-header:empty::after { content: '${t.kartenkopfLeer}'; }
+        .db-zone-footer:empty::after { content: '${t.kartenfussLeer}'; }
         .db-zone-header:empty::after,
         .db-zone-footer:empty::after {
             display: block;

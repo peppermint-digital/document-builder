@@ -1,34 +1,13 @@
 import type { Editor } from 'grapesjs';
 
-import { DEFAULT_COLUMNS } from './defaults';
-import { escapeHtml } from './theme';
-import type { LineItemColumn } from './types';
+import { defaultColumns } from './defaults';
+import { texte } from './texte';
+import type { Texte } from './texte';
+import type { LineItemColumn, Locale } from './types';
 
 /** Marks the two components that export as a token instead of as markup. */
 export const LINE_ITEMS_TYPE = 'db-line-items';
 export const TOTALS_TYPE = 'db-totals';
-
-/** Sample rows shown in the canvas so the table is not an empty frame. */
-const SAMPLE_ROWS: Array<Record<string, string>> = [
-    {
-        position: '1',
-        description: 'Digitaldruck, 4/4-farbig',
-        note: '135 g/m² Bilderdruck matt',
-        quantity: '2,00',
-        unit: 'Stk',
-        unit_price: '12,50 €',
-        total: '25,00 €',
-    },
-    {
-        position: '2',
-        description: 'Weiterverarbeitung, Rückenheftung',
-        note: '',
-        quantity: '1,00',
-        unit: 'Pau',
-        unit_price: '48,00 €',
-        total: '48,00 €',
-    },
-];
 
 function traitNameFor(column: LineItemColumn): string {
     return `col_${column.key}`;
@@ -137,15 +116,19 @@ function tableTree(
  * length is only known then — a table of unknown length is not something a
  * WYSIWYG canvas can honestly show.
  */
-export function registerComponents(editor: Editor, availableColumns: LineItemColumn[]): void {
-    registerLineItems(editor, availableColumns);
-    registerTotals(editor);
-    registerStructural(editor);
+export function registerComponents(
+    editor: Editor,
+    availableColumns: LineItemColumn[],
+    locale: Locale = 'de',
+): void {
+    const t = texte(locale);
+
+    registerLineItems(editor, availableColumns.length > 0 ? availableColumns : defaultColumns(locale), t);
+    registerTotals(editor, t);
+    registerStructural(editor, t);
 }
 
-function registerLineItems(editor: Editor, availableColumns: LineItemColumn[]): void {
-    const columns = availableColumns.length > 0 ? availableColumns : DEFAULT_COLUMNS;
-
+function registerLineItems(editor: Editor, columns: LineItemColumn[], t: Texte): void {
     const traits = columns.map((column) => ({
         type: 'checkbox',
         name: traitNameFor(column),
@@ -160,7 +143,7 @@ function registerLineItems(editor: Editor, availableColumns: LineItemColumn[]): 
         model: {
             defaults: {
                 tagName: 'table',
-                name: 'Positionstabelle',
+                name: t.komponenten.positionstabelle,
                 attributes: { 'data-db-block': 'line-items', class: 'db-line-items' },
                 // The user arranges it; the contents are not theirs to edit.
                 droppable: false,
@@ -198,7 +181,8 @@ function registerLineItems(editor: Editor, availableColumns: LineItemColumn[]): 
             },
 
             renderPreview(this: any): void {
-                this.components(tableTree(this.activeColumns(), SAMPLE_ROWS));
+                // Beispielzeilen, damit die Tabelle kein leerer Rahmen ist.
+                this.components(tableTree(this.activeColumns(), t.beispiel.positionen));
             },
 
             toHTML(): string {
@@ -225,14 +209,16 @@ function totalsRow(label: string, amount: string, rowClass = ''): Record<string,
     };
 }
 
-function registerTotals(editor: Editor): void {
+function registerTotals(editor: Editor, t: Texte): void {
+    const { netto, steuer, brutto } = t.beispiel.summen;
+
     editor.Components.addType(TOTALS_TYPE, {
         isComponent: (el: HTMLElement) =>
             el?.getAttribute?.('data-db-block') === 'totals' ? { type: TOTALS_TYPE } : undefined,
         model: {
             defaults: {
                 tagName: 'table',
-                name: 'Summenblock',
+                name: t.komponenten.summenblock,
                 attributes: { 'data-db-block': 'totals', class: 'db-totals' },
                 droppable: false,
                 editable: false,
@@ -243,9 +229,9 @@ function registerTotals(editor: Editor): void {
                     {
                         tagName: 'tbody',
                         components: [
-                            totalsRow('Zwischensumme', '73,00 €'),
-                            totalsRow('zzgl. 19 % USt.', '13,87 €'),
-                            totalsRow('Gesamtbetrag', '86,87 €', 'db-total-gross'),
+                            totalsRow(...netto),
+                            totalsRow(...steuer),
+                            totalsRow(...brutto, 'db-total-gross'),
                         ],
                         ...INERT,
                     },
@@ -263,18 +249,18 @@ function registerTotals(editor: Editor): void {
  * Structural blocks that do export as markup, but whose innards are not the
  * user's to edit.
  */
-function registerStructural(editor: Editor): void {
+function registerStructural(editor: Editor, t: Texte): void {
     editor.Components.addType('db-page-break', {
         isComponent: (el: HTMLElement) =>
             el?.classList?.contains('db-page-break') ? { type: 'db-page-break' } : undefined,
         model: {
             defaults: {
                 tagName: 'div',
-                name: 'Seitenumbruch',
+                name: t.komponenten.seitenumbruch,
                 attributes: { class: 'db-page-break' },
                 droppable: false,
                 editable: false,
-                components: 'Seitenumbruch',
+                components: t.komponenten.seitenumbruch,
             },
 
             toHTML(): string {
@@ -289,12 +275,12 @@ function registerStructural(editor: Editor): void {
         model: {
             defaults: {
                 tagName: 'div',
-                name: 'Abstand',
+                name: t.komponenten.abstand,
                 attributes: { class: 'db-spacer' },
                 style: { height: '6mm' },
                 droppable: false,
                 editable: false,
-                traits: [{ type: 'text', name: 'height', label: 'Höhe', placeholder: '6mm' }],
+                traits: [{ type: 'text', name: 'height', label: t.komponenten.hoehe, placeholder: '6mm' }],
             },
         },
     });

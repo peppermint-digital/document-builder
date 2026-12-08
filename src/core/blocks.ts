@@ -1,5 +1,8 @@
 import type { Editor } from 'grapesjs';
 
+import { texte } from './texte';
+import type { Locale } from './types';
+
 /**
  * The blocks a user can place, in the order they appear in the sidebar.
  *
@@ -11,8 +14,10 @@ import type { Editor } from 'grapesjs';
  * auf einem Namensschild waere kein zusaetzliches Angebot, sondern eine
  * Einladung, eine Karte zu bauen, die nicht druckt.
  */
-export function registerBlocks(editor: Editor): void {
-    registerSharedBlocks(editor);
+export function registerBlocks(editor: Editor, locale: Locale = 'de'): void {
+    registerSharedBlocks(editor, locale);
+
+    const t = texte(locale).starter;
 
     const blocks = editor.BlockManager;
 
@@ -24,8 +29,8 @@ export function registerBlocks(editor: Editor): void {
         // and a layout that only works in the canvas is a trap.
         content:
             '<table class="db-columns"><tbody><tr>' +
-            '<td style="width: 50%"><p>Linke Spalte</p></td>' +
-            '<td style="width: 50%"><p>Rechte Spalte</p></td>' +
+            `<td style="width: 50%"><p>${t.linkeSpalte}</p></td>` +
+            `<td style="width: 50%"><p>${t.rechteSpalte}</p></td>` +
             '</tr></tbody></table>',
     });
 
@@ -58,8 +63,8 @@ export function registerBlocks(editor: Editor): void {
  * Positionstabelle und kein Summenblock: sie gehoeren zu einer Rechnung, und
  * ein Namensschild, auf dem eine Position steht, ist ein Missverstaendnis.
  */
-export function registerCardBlocks(editor: Editor): void {
-    registerSharedBlocks(editor);
+export function registerCardBlocks(editor: Editor, locale: Locale = 'de'): void {
+    registerSharedBlocks(editor, locale);
 
     const blocks = editor.BlockManager;
 
@@ -105,14 +110,15 @@ export function registerCardBlocks(editor: Editor): void {
 }
 
 /** Was jedes Geruest brauchen kann. */
-function registerSharedBlocks(editor: Editor): void {
+function registerSharedBlocks(editor: Editor, locale: Locale): void {
     const blocks = editor.BlockManager;
+    const t = texte(locale).starter;
 
     blocks.add('db-text', {
         label: 'Text',
         category: 'content',
         media: icon('M4 6h16M4 10h16M4 14h10'),
-        content: { type: 'text', content: 'Text bearbeiten …', tagName: 'p' },
+        content: { type: 'text', content: t.text, tagName: 'p' },
     });
 
     blocks.add('db-heading', {
@@ -122,7 +128,7 @@ function registerSharedBlocks(editor: Editor): void {
         content: {
             type: 'text',
             tagName: 'h2',
-            content: 'Überschrift',
+            content: t.ueberschrift,
             style: { 'font-size': '12pt', 'font-weight': 'bold', margin: '4mm 0 2mm 0' },
         },
     });

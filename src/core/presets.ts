@@ -4,8 +4,9 @@ import { registerBlocks, registerCardBlocks } from './blocks';
 import { registerCardComponents } from './card-components';
 import { registerComponents } from './components';
 import { CARD_DEFAULT, DIN_5008 } from './defaults';
+import { texte } from './texte';
 import { canvasCss, cardCanvasCss, cardSkeletonHtml, skeletonHtml } from './theme';
-import type { CardSetup, LineItemColumn, PageSetup, PresetName, SkeletonPreview } from './types';
+import type { CardSetup, LineItemColumn, Locale, PageSetup, PresetName, SkeletonPreview } from './types';
 
 /**
  * Das Geruest, gegen das eine Vorlage gebaut wird — die Editor-Seite von
@@ -36,12 +37,17 @@ export interface EditorPreset {
 }
 
 /** Womit der Mittelteil einer frischen Rechnung beginnt. */
-const STARTER_BODY_DIN =
-    '<p>Sehr geehrte Damen und Herren,</p>' +
-    '<p>vielen Dank für Ihre Anfrage. Gern unterbreiten wir Ihnen folgendes Angebot.</p>' +
-    '<table data-db-block="line-items" class="db-line-items"></table>' +
-    '<table data-db-block="totals" class="db-totals"></table>' +
-    '<p>Wir freuen uns auf Ihre Rückmeldung.</p>';
+function starterBodyDin(locale: Locale): string {
+    const t = texte(locale).starter.brief;
+
+    return (
+        `<p>${t.anrede}</p>` +
+        `<p>${t.einleitung}</p>` +
+        '<table data-db-block="line-items" class="db-line-items"></table>' +
+        '<table data-db-block="totals" class="db-totals"></table>' +
+        `<p>${t.schluss}</p>`
+    );
+}
 
 /**
  * Womit eine frische Karte beginnt.
@@ -58,29 +64,29 @@ const STARTER_BODY_CARD =
     '<div data-db-block="card-code" class="db-card-code"></div>';
 
 /** Das Blatt-Geruest nach DIN 5008 — die Fassung, die es vor den Karten allein gab. */
-export function din5008Preset(page: PageSetup = DIN_5008): EditorPreset {
+export function din5008Preset(page: PageSetup = DIN_5008, locale: Locale = 'de'): EditorPreset {
     return {
         name: 'din5008',
-        canvasCss: (preview) => canvasCss(page, preview),
-        skeletonHtml: (preview) => skeletonHtml(preview),
-        starterBody: () => STARTER_BODY_DIN,
-        registerBlocks: (editor) => registerBlocks(editor),
-        registerComponents: (editor, columns) => registerComponents(editor, columns),
+        canvasCss: (preview) => canvasCss(page, preview, locale),
+        skeletonHtml: (preview) => skeletonHtml(preview, locale),
+        starterBody: () => starterBodyDin(locale),
+        registerBlocks: (editor) => registerBlocks(editor, locale),
+        registerComponents: (editor, columns) => registerComponents(editor, columns, locale),
     };
 }
 
 /** Das Karten-Geruest — Namensschild, Ticket, und was sonst auf eine Karte passt. */
-export function cardPreset(card: CardSetup = CARD_DEFAULT): EditorPreset {
+export function cardPreset(card: CardSetup = CARD_DEFAULT, locale: Locale = 'de'): EditorPreset {
     return {
         name: 'card',
-        canvasCss: (preview) => cardCanvasCss(card, preview),
+        canvasCss: (preview) => cardCanvasCss(card, preview, locale),
         skeletonHtml: (preview) => cardSkeletonHtml(preview),
         starterBody: () => STARTER_BODY_CARD,
-        registerBlocks: (editor) => registerCardBlocks(editor),
+        registerBlocks: (editor) => registerCardBlocks(editor, locale),
         // Karten kennen weder Positionstabelle noch Summenblock. Sie hier
         // trotzdem zu registrieren waere folgenlos — aber die Leiste zeigt,
         // was der Editor kann, und der Editor soll nur koennen, was druckt.
-        registerComponents: (editor) => registerCardComponents(editor),
+        registerComponents: (editor) => registerCardComponents(editor, locale),
     };
 }
 
@@ -94,6 +100,7 @@ export function resolvePreset(
     name: PresetName | undefined,
     page: PageSetup,
     card: Partial<CardSetup> | undefined,
+    locale: Locale = 'de',
 ): EditorPreset {
-    return name === 'card' ? cardPreset({ ...CARD_DEFAULT, ...card }) : din5008Preset(page);
+    return name === 'card' ? cardPreset({ ...CARD_DEFAULT, ...card }, locale) : din5008Preset(page, locale);
 }

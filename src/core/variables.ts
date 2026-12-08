@@ -1,7 +1,8 @@
 import type { Editor } from 'grapesjs';
 
+import { texte } from './texte';
 import { escapeHtml } from './theme';
-import type { PlaceholderDefinition } from './types';
+import type { Locale, PlaceholderDefinition } from './types';
 
 /** Accepts both the rich array form and a plain `{ key: label }` map. */
 export function normalizePlaceholders(
@@ -55,8 +56,10 @@ export function insertPlaceholder(editor: Editor, key: string): void {
 export function registerPlaceholderRteAction(
     editor: Editor,
     placeholders: PlaceholderDefinition[],
-    label = 'Platzhalter',
+    locale: Locale = 'de',
 ): void {
+    const t = texte(locale).platzhalter;
+
     if (placeholders.length === 0) {
         return;
     }
@@ -83,11 +86,11 @@ export function registerPlaceholderRteAction(
 
     editor.RichTextEditor.add('document-placeholders', {
         icon: `<select class="gjs-field db-placeholder-select" style="min-width:9rem">
-                 <option value="">${escapeHtml(label)} …</option>
+                 <option value="">${escapeHtml(t.auswahl)} …</option>
                  ${options}
                </select>`,
         event: 'change',
-        attributes: { title: `${label} einfügen` },
+        attributes: { title: t.einfuegen(t.auswahl) },
         result: (rte: unknown, action: unknown) => {
             const select = (action as { btn?: HTMLElement })?.btn?.firstElementChild as HTMLSelectElement | null;
 

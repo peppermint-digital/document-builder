@@ -1,4 +1,5 @@
-import type { CardSetup, LineItemColumn, PageSetup } from './types';
+import { texte } from './texte';
+import type { CardSetup, LineItemColumn, Locale, PageSetup } from './types';
 
 /**
  * The columns a German business document shows by default.
@@ -15,6 +16,18 @@ export const DEFAULT_COLUMNS: LineItemColumn[] = [
     { key: 'unit_price', label: 'Einzelpreis', width: '14%', align: 'right', format: 'currency' },
     { key: 'total', label: 'Gesamt', width: '14%', align: 'right', format: 'currency' },
 ];
+
+/**
+ * {@link DEFAULT_COLUMNS} mit Ueberschriften in der gewuenschten Sprache.
+ *
+ * Die Konstante bleibt deutsch, damit Code, der sie liest, sich nicht aendert —
+ * wie `LineItemsRenderer::defaultColumns()` auf der PHP-Seite.
+ */
+export function defaultColumns(locale: Locale = 'de'): LineItemColumn[] {
+    const spalten = texte(locale).spalten;
+
+    return DEFAULT_COLUMNS.map((column) => ({ ...column, label: spalten[column.key] ?? column.label }));
+}
 
 /** DIN 5008 form B — the default page geometry. */
 export const DIN_5008: PageSetup = {
