@@ -168,7 +168,10 @@ export interface SkeletonPreview {
 
 export interface DocumentBuilderInstance {
     editor: Editor;
-    /** The body HTML — the free zone between subject line and footer. */
+    /**
+     * The HTML the server prints. On a sheet: the body zone. On a card: header,
+     * body and footer in that order — the PHP card preset knows one body only.
+     */
     getHtml(): string;
     /** HTML of a single zone. */
     getZone(zone: ZoneName): string;

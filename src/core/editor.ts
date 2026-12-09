@@ -19,7 +19,8 @@ import type {
     SkeletonPreview,
     ZoneName,
 } from './types';
-import { buildZones, registerZones, zoneHtml, zonenBenennen } from './zones';
+import { bildHochladen } from './upload';
+import { buildZones, druckHtml, registerZones, zoneHtml, zonenBenennen } from './zones';
 import { insertPlaceholder, normalizePlaceholders, registerPlaceholderRteAction } from './variables';
 
 export function createDocumentBuilder(options: DocumentBuilderOptions): DocumentBuilderInstance {
@@ -66,25 +67,11 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         assetManager: {
             upload: false,
             autoAdd: true,
+            // Der Rueckruf ist kein Beiwerk: Ein auf die Leinwand gezogenes Bild
+            // bekommt seine `src` nur ueber ihn (#1572).
             uploadFile: onUploadImage
-                ? async (event: DragEvent): Promise<void> => {
-                      const input = event.target as HTMLInputElement | null;
-                      const files = event.dataTransfer?.files ?? input?.files;
-
-                      if (!files?.length) {
-                          return;
-                      }
-
-                      try {
-                          const urls = await Promise.all(Array.from(files).map((file) => onUploadImage(file)));
-                          editor.AssetManager.add(urls);
-                      } catch (error: unknown) {
-                          editor.log(
-                              error instanceof Error ? error.message : meldungen.uploadFehlgeschlagen,
-                              { level: 'error' },
-                          );
-                      }
-                  }
+                ? (event: DragEvent, rueckruf?: (antwort: { data: string[] }) => void): Promise<void> =>
+                      bildHochladen(editor, event, onUploadImage, meldungen.uploadFehlgeschlagen, rueckruf)
                 : undefined,
         },
         // Locale has to be part of the init config: GrapesJS renders its panels
@@ -131,7 +118,16 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         },
 
         getHtml(): string {
-            return this.getZone('body');
+            // Beim Blatt der Rumpf, bei der Karte alle drei Zonen — siehe druckHtml().
+            return druckHtml(
+                preset.name,
+                {
+                    header: zoneHtml(editor, 'header'),
+                    body: zoneHtml(editor, 'body'),
+                    footer: zoneHtml(editor, 'footer'),
+                },
+                String(editor.getCss({ avoidProtected: true }) ?? ''),
+            );
         },
 
         getColumns(): LineItemColumn[] {

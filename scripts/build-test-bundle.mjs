@@ -34,6 +34,7 @@ writeFileSync(
         "export * from '../../../src/core/components';",
         "export * from '../../../src/core/i18n';",
         "export * from '../../../src/core/texte';",
+        "export * from '../../../src/core/upload';",
     ].join("\n"),
 );
 

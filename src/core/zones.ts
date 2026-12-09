@@ -92,6 +92,24 @@ export function zonenBenennen(editor: Editor, preset: PresetName = 'din5008', lo
     }
 }
 
+/**
+ * Das HTML, das der Server druckt.
+ *
+ * Beim Blatt nur der Rumpf: Briefkopf und Fusszeile setzt das DIN-Preset
+ * selbst an feste Stellen. Die Karte dagegen kennt in PHP nur EINEN Rumpf —
+ * dort gehoeren Kartenkopf, -inhalt und -fuss hintereinander hinein, sonst
+ * zeigt der Editor zwei Zonen, deren Inhalt nie aufs Papier kommt (#1572).
+ *
+ * Eigene Stilregeln stehen genau einmal vorn; alle Zonen landen im selben
+ * Dokument.
+ */
+export function druckHtml(preset: PresetName, zonen: Record<ZoneName, string>, css: string): string {
+    const html = preset === 'card' ? ZONES.map((zone) => zonen[zone]).join('') : zonen.body;
+    const regeln = css.trim();
+
+    return regeln === '' ? html : `<style>${regeln}</style>${html}`;
+}
+
 /** Der Behälter einer Zone, oder `undefined` wenn er noch nicht steht. */
 export function findZone(editor: Editor, zone: ZoneName): Component | undefined {
     return editor.Components.getWrapper()
