@@ -87,8 +87,32 @@ export function registerCardBlocks(editor: Editor, locale: Locale = 'de'): void 
         },
     });
 
+    // Ein farbiges Band ueber die ganze Breite — der Kopf des Standard-Tickets
+    // als Baustein. Die Farbe steht als Stil am Element und laesst sich im
+    // Stil-Manager aendern; gedruckt wird sie mit den eigenen Regeln (#1573).
+    blocks.add('db-card-band', {
+        label: 'Farbband',
+        category: 'card',
+        media: icon('M3 6h18v7H3zM6 17h12'),
+        content: {
+            tagName: 'div',
+            droppable: true,
+            attributes: { class: 'db-card-band' },
+            style: {
+                'background-color': '#4F46E5',
+                color: '#ffffff',
+                padding: '5mm 6mm',
+                'text-align': 'center',
+            },
+            components: [
+                { type: 'text', tagName: 'p', content: '{{ title }}', attributes: { class: 'db-card-title' } },
+                { type: 'text', tagName: 'p', content: '{{ subtitle }}', attributes: { class: 'db-card-subtitle' } },
+            ],
+        },
+    });
+
     blocks.add('db-card-rows', {
-        label: 'Zeilengruppe',
+        label: 'Teilnehmerdaten (Zeilen)',
         category: 'card',
         media: icon('M4 7h16M4 12h16M4 17h10'),
         content: { type: 'db-card-rows' },

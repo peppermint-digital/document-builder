@@ -93,6 +93,42 @@ export function zonenBenennen(editor: Editor, preset: PresetName = 'din5008', lo
 }
 
 /**
+ * Womit der Editor die drei Zonen fuellt, wenn er oeffnet.
+ *
+ * Reihenfolge: ein gespeicherter Stand, dann die Vorbelegung des Gastgebers,
+ * dann der Starter des Presets. Die Vorbelegung des Rumpfs fehlte in dieser
+ * Kette — eine neue Ticket-Vorlage zeigte deshalb den Starter (Titel,
+ * Untertitel, Code) statt des Standard-Tickets, das der Gastgeber mitgab
+ * (#1573).
+ */
+export function startInhalte(
+    gespeichert: { header?: string; body?: string; footer?: string; html?: string } | null | undefined,
+    vorbelegung: Partial<Record<ZoneName, string>>,
+    starter: string,
+): Record<ZoneName, string> {
+    return {
+        header: gespeichert?.header ?? vorbelegung.header ?? '',
+        // `html` ist die alte Einfeld-Fassung: als Rumpf lesen, damit
+        // gespeicherte Entwuerfe nicht verfallen.
+        body: gespeichert?.body ?? gespeichert?.html ?? vorbelegung.body ?? starter,
+        footer: gespeichert?.footer ?? vorbelegung.footer ?? '',
+    };
+}
+
+/**
+ * Die Stile der Leinwand: die des Geruests, dahinter die des Gastgebers.
+ *
+ * Der Gastgeber druckt seine Vorlage oft mit eigenen Regeln (beim Ticket der
+ * farbige Kopf). Kennt die Leinwand sie nicht, sieht man im Editor etwas
+ * anderes als auf dem Papier.
+ */
+export function leinwandCss(geruest: string, gastgeber: string | undefined): string {
+    const zusatz = (gastgeber ?? '').trim();
+
+    return zusatz === '' ? geruest : `${geruest}\n${zusatz}`;
+}
+
+/**
  * Das HTML, das der Server druckt.
  *
  * Beim Blatt nur der Rumpf: Briefkopf und Fusszeile setzt das DIN-Preset

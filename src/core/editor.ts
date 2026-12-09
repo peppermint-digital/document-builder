@@ -20,7 +20,7 @@ import type {
     ZoneName,
 } from './types';
 import { bildHochladen } from './upload';
-import { buildZones, druckHtml, registerZones, zoneHtml, zonenBenennen } from './zones';
+import { buildZones, druckHtml, leinwandCss, registerZones, startInhalte, zoneHtml, zonenBenennen } from './zones';
 import { insertPlaceholder, normalizePlaceholders, registerPlaceholderRteAction } from './variables';
 
 export function createDocumentBuilder(options: DocumentBuilderOptions): DocumentBuilderInstance {
@@ -36,6 +36,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         theme = 'light',
         skeletonPreview = {},
         defaults = {},
+        canvasCss: gastgeberCss,
         onUploadImage,
         onChange,
         onReady,
@@ -57,7 +58,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
         // The host app owns persistence — it gets the design and decides.
         storageManager: false,
         undoManager: { trackSelection: false },
-        canvasCss: preset.canvasCss(skeletonPreview),
+        canvasCss: leinwandCss(preset.canvasCss(skeletonPreview), gastgeberCss),
         // Ein Dokument hat genau ein Format: das Blatt. Breakpoints gibt es im
         // Druck nicht. Die Leiste selbst wird in styles.css ausgeblendet —
         // `Panels.removePanel('devices-c')` greift nicht, GrapesJS baut sie
@@ -154,13 +155,7 @@ export function createDocumentBuilder(options: DocumentBuilderOptions): Document
                 editor.Components.getWrapper()?.set('content', '');
                 editor.setComponents(
                     buildZones(
-                        {
-                            header: next?.header ?? defaults.header ?? '',
-                            // `html` ist die alte Einfeld-Fassung: als Rumpf lesen,
-                            // damit gespeicherte Entwürfe nicht verfallen.
-                            body: next?.body ?? next?.html ?? preset.starterBody(),
-                            footer: next?.footer ?? defaults.footer ?? '',
-                        },
+                        startInhalte(next, defaults, preset.starterBody()),
                         preset.name,
                         locale,
                     ),

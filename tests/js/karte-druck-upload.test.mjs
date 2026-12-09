@@ -15,7 +15,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { bildHochladen, druckHtml } from './.bundle/kern.mjs';
+import { bildHochladen, druckHtml, leinwandCss, startInhalte } from './.bundle/kern.mjs';
 
 describe('Druck-HTML je Preset', () => {
     const zonen = {
@@ -103,5 +103,44 @@ describe('Bild-Upload', () => {
         assert.equal(antwort, 'unberuehrt');
         assert.deepEqual(hinzugefuegt, []);
         assert.equal(protokoll[0][0], 'Das Bild ist zu gross.');
+    });
+});
+
+describe('Startinhalt (#1573)', () => {
+    const starter = '<p>{{ title }}</p>';
+
+    it('nimmt die Vorbelegung des Gastgebers vor dem Paket-Starter', () => {
+        // Das Produkt gab sein Standard-Ticket mit, der Editor zeigte trotzdem
+        // nur Titel, Untertitel und Code.
+        assert.deepEqual(
+            startInhalte(null, { header: '<p>Kopf</p>', body: '<p>Standard</p>', footer: '<p>Fuss</p>' }, starter),
+            { header: '<p>Kopf</p>', body: '<p>Standard</p>', footer: '<p>Fuss</p>' },
+        );
+    });
+
+    it('laesst einen gespeicherten Stand vor jeder Vorbelegung', () => {
+        assert.deepEqual(
+            startInhalte({ header: '', body: '<p>Eigen</p>', footer: '' }, { header: '<p>Kopf</p>', body: '<p>Standard</p>' }, starter),
+            { header: '', body: '<p>Eigen</p>', footer: '' },
+        );
+    });
+
+    it('liest die alte Einfeld-Fassung als Rumpf', () => {
+        assert.equal(startInhalte({ html: '<p>Alt</p>' }, {}, starter).body, '<p>Alt</p>');
+    });
+
+    it('faellt ohne alles auf den Starter zurueck', () => {
+        assert.deepEqual(startInhalte(null, {}, starter), { header: '', body: starter, footer: '' });
+    });
+});
+
+describe('Leinwand-Stile des Gastgebers', () => {
+    it('haengt eigene Regeln hinter die des Geruests', () => {
+        assert.equal(leinwandCss('.a{}', '.kopf{background:#123456}'), '.a{}\n.kopf{background:#123456}');
+    });
+
+    it('laesst das Geruest ohne Zusatz unveraendert', () => {
+        assert.equal(leinwandCss('.a{}', undefined), '.a{}');
+        assert.equal(leinwandCss('.a{}', '  '), '.a{}');
     });
 });

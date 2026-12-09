@@ -146,6 +146,11 @@ export interface DocumentBuilderOptions {
      * tippen.
      */
     defaults?: Partial<Record<ZoneName, string>>;
+    /**
+     * Extra CSS for the canvas — the rules the host prints the template with,
+     * so the editor shows what the paper will show.
+     */
+    canvasCss?: string;
     onChange?: (design: DocumentDesign) => void;
     onUploadImage?: (file: File) => Promise<string>;
     onReady?: (instance: DocumentBuilderInstance) => void;

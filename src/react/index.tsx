@@ -42,6 +42,8 @@ export interface DocumentBuilderProps {
     skeletonPreview?: SkeletonPreview;
     /** Vorbelegung leerer Zonen beim ersten Öffnen — vor allem die Fußzeile. */
     defaults?: Partial<Record<ZoneName, string>>;
+    /** Extra CSS for the canvas; read on mount. */
+    canvasCss?: string;
     onUploadImage?: (file: File) => Promise<string>;
     onReady?: (instance: DocumentBuilderInstance) => void;
     theme?: 'light' | 'dark';
@@ -76,6 +78,7 @@ export const DocumentBuilder = forwardRef<DocumentBuilderHandle, DocumentBuilder
             placeholders,
             skeletonPreview,
             defaults,
+            canvasCss,
             onUploadImage,
             onReady,
             theme = 'light',
@@ -113,6 +116,7 @@ export const DocumentBuilder = forwardRef<DocumentBuilderHandle, DocumentBuilder
                 placeholders,
                 skeletonPreview,
                 defaults,
+                canvasCss,
                 theme,
                 locale,
                 onUploadImage: (file) => {

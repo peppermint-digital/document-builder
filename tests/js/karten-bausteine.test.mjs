@@ -38,6 +38,19 @@ describe('Bausteinleiste je Geruest', () => {
         }
     });
 
+    it('bietet ein Farbband fuer den Kartenkopf an, das Bausteine aufnimmt (#1573)', () => {
+        const band = karte.find((b) => b.id === 'db-card-band');
+
+        assert.ok(band, 'Farbband fehlt in der Kartenleiste');
+        assert.equal(band.category, 'card');
+        assert.equal(band.content.droppable, true);
+        assert.ok(band.content.style['background-color'], 'das Band braucht eine Farbe, die sich aendern laesst');
+    });
+
+    it('nennt die Zeilengruppe so, dass man die Teilnehmerdaten findet (#1573)', () => {
+        assert.match(karte.find((b) => b.id === 'db-card-rows').label, /Teilnehmerdaten/);
+    });
+
     it('bietet auf der Karte KEINE Rechnungsbausteine an', () => {
         const ids = karte.map((b) => b.id);
 
