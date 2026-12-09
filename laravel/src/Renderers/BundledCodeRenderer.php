@@ -2,6 +2,7 @@
 
 namespace Peppermint\DocumentBuilder\Renderers;
 
+use Endroid\QrCode\Color\Color;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
@@ -62,6 +63,7 @@ final class BundledCodeRenderer implements CodeRenderer
             // around the code, and a second margin baked into the image makes
             // the printed square smaller than the millimetres asked for.
             margin: 0,
+            foregroundColor: new Color(...$code->vordergrund()),
         );
 
         return (new PngWriter)->write($qr)->getDataUri();
@@ -80,6 +82,7 @@ final class BundledCodeRenderer implements CodeRenderer
             },
             2,
             (int) round($code->size * self::PIXEL_JE_MM),
+            $code->vordergrund(),
         );
 
         return 'data:image/png;base64,'.base64_encode($png);

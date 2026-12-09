@@ -31,12 +31,19 @@ final class CardCode
      * @param  string  $value  What a scanner should read — usually an opaque token, not a name.
      * @param  string  $kind  One of self::ARTEN.
      * @param  float  $size  Edge length in millimetres. For CODE128 this is the height.
+     * @param  string|null  $color  Foreground as `#RGB` or `#RRGGBB`. Too light to read on
+     *                              white and the code prints black — see vordergrund().
      */
     public function __construct(
         public readonly string $value,
         public readonly string $kind = self::QR,
         public readonly float $size = 20.0,
+        public readonly ?string $color = null,
     ) {
+        if ($color !== null && preg_match('/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/', $color) !== 1) {
+            throw new InvalidArgumentException(sprintf('"%s" is not a colour. Use #RGB or #RRGGBB.', $color));
+        }
+
         if (trim($value) === '') {
             throw new InvalidArgumentException('A code without a value would print an empty box.');
         }
@@ -61,7 +68,49 @@ final class CardCode
     }
 
     /**
-     * @param  array{value?: string, kind?: string, size?: float|int}  $attributes
+     * The colour the code is drawn in, as RGB.
+     *
+     * Black unless a colour is set that stands out from the white ground by at
+     * least 4.5:1 — the threshold for readable text. A pale brand colour would
+     * make a code that looks right and fails at the entrance.
+     *
+     * @return array{0: int, 1: int, 2: int}
+     */
+    public function vordergrund(): array
+    {
+        if ($this->color === null) {
+            return [0, 0, 0];
+        }
+
+        $hex = ltrim($this->color, '#');
+
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+
+        $rgb = [(int) hexdec(substr($hex, 0, 2)), (int) hexdec(substr($hex, 2, 2)), (int) hexdec(substr($hex, 4, 2))];
+
+        return (1.05 / (self::leuchtdichte($rgb) + 0.05)) >= 4.5 ? $rgb : [0, 0, 0];
+    }
+
+    /**
+     * Relative luminance after WCAG 2.
+     *
+     * @param  array{0: int, 1: int, 2: int}  $rgb
+     */
+    private static function leuchtdichte(array $rgb): float
+    {
+        [$r, $g, $b] = array_map(function (int $kanal): float {
+            $anteil = $kanal / 255;
+
+            return $anteil <= 0.03928 ? $anteil / 12.92 : (($anteil + 0.055) / 1.055) ** 2.4;
+        }, $rgb);
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+    }
+
+    /**
+     * @param  array{value?: string, kind?: string, size?: float|int, color?: string|null}  $attributes
      */
     public static function fromArray(array $attributes): self
     {
@@ -69,6 +118,7 @@ final class CardCode
             value: (string) ($attributes['value'] ?? ''),
             kind: (string) ($attributes['kind'] ?? self::QR),
             size: (float) ($attributes['size'] ?? 20.0),
+            color: isset($attributes['color']) ? (string) $attributes['color'] : null,
         );
     }
 }
