@@ -2,6 +2,7 @@
 
 namespace Peppermint\DocumentBuilder;
 
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Peppermint\DocumentBuilder\Console\InstallCommand;
 use Peppermint\DocumentBuilder\Contracts\CodeRenderer;
@@ -16,9 +17,40 @@ use Peppermint\DocumentBuilder\Services\LineItemsRenderer;
 use Peppermint\DocumentBuilder\Services\PdftotextPageAnalyzer;
 use Peppermint\DocumentBuilder\Services\PlaceholderRenderer;
 use Peppermint\DocumentBuilder\Services\TotalsRenderer;
+use Throwable;
 
 class DocumentBuilderServiceProvider extends ServiceProvider
 {
+    /**
+     * Where uploaded builder images live, keyed by the address the upload
+     * route hands out — full and host-relative, because a template may carry
+     * either.
+     *
+     * @return array<string, string>
+     */
+    public static function uploadQuellen(): array
+    {
+        $disk = Storage::disk((string) config('document-builder.uploads.disk', 'public'));
+
+        try {
+            $ordner = $disk->path('');
+            $adresse = rtrim($disk->url(''), '/').'/';
+        } catch (Throwable) {
+            // A disk without local files or without URLs (S3 and the like):
+            // nothing to map, DomPDF keeps its rules.
+            return [];
+        }
+
+        $quellen = [$adresse => $ordner];
+        $pfad = parse_url($adresse, PHP_URL_PATH);
+
+        if (is_string($pfad) && $pfad !== '/' && $pfad !== $adresse) {
+            $quellen[$pfad] = $ordner;
+        }
+
+        return $quellen;
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/document-builder.php', 'document-builder');
@@ -35,6 +67,7 @@ class DocumentBuilderServiceProvider extends ServiceProvider
                 return new DomPdfRenderer(
                     options: config('document-builder.dompdf.options', []),
                     chroot: $app->basePath(),
+                    lokaleQuellen: self::uploadQuellen(),
                 );
             }
 
